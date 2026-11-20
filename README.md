@@ -125,6 +125,7 @@ checksum, and put the binary on your PATH. Set `VIO_VERSION=v0.1.1` to pin a ver
 
 ```sh
 vio                                        # chat: deploy, ask, investigate, approve fixes
+vio -C ~/code/shop                         # chat with a project folder open
 vio init                                   # config, policy, inventory
 vio attach                                 # manage the machine vio runs on
 vio hosts add web-1                        # details from ~/.ssh/config

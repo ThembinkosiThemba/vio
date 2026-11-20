@@ -79,6 +79,9 @@ func (p Paths) PolicyFile() string { return filepath.Join(p.ConfigDir, "policy.y
 // RunbooksDir holds the operator's own runbooks.
 func (p Paths) RunbooksDir() string { return filepath.Join(p.ConfigDir, "runbooks") }
 
+// WorkspacesFile lists the project folders the operator lets vio read without asking.
+func (p Paths) WorkspacesFile() string { return filepath.Join(p.ConfigDir, "workspaces") }
+
 // AuditFile is the append-only audit log.
 func (p Paths) AuditFile() string { return filepath.Join(p.StateDir, "audit.jsonl") }
 

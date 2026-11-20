@@ -641,7 +641,7 @@ failed build or health check. It guides; it grants nothing.
 Host layout: `/srv/<app>/{releases/<id>,current,env}`; vio's own state stays in
 `/var/lib/vio`.
 
-### 5.19 Workspace (`internal/workspace`): planned, phase 5
+### 5.19 Workspace (`internal/workspace`): implemented 2026-11-20
 
 The local folder the agent may read. Starting `vio` in a folder asks once: allow for
 this session, allow and remember, or no. Overly broad folders (home, filesystem roots,
@@ -653,7 +653,9 @@ Scope is enforced in code: every path goes through `filepath.Abs` +
 `filepath.EvalSymlinks` and must stay inside the workspace (case-insensitive on Windows
 and macOS). Contents pass through `redact`; `.env` files, keys and credential files
 return names only. Writing into the workspace (e.g. saving a generated Dockerfile) is a
-change action with a diff and rollback. Grants, switches and forgets are audited.
+change action with a diff and rollback (not built yet). Grants and closes are audited
+(`workspace` records). The agent reads with `local_list` and `local_read`, offered only
+while a folder is open; remembered folders live in `<config>/workspaces` (0600).
 
 ---
 

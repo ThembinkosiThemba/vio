@@ -78,7 +78,11 @@ var sessionTools = []llm.Tool{
 
 // specs returns the tools offered to the model.
 func (s *Session) specs() []llm.Tool {
-	return append(s.reg.Specs(s.opts.MaxTier), sessionTools...)
+	specs := append(s.reg.Specs(s.opts.MaxTier), sessionTools...)
+	if s.ws != nil {
+		specs = append(specs, localTools...)
+	}
+	return specs
 }
 
 // runTool executes one call. Errors become tool results so the model can adapt.
@@ -94,6 +98,10 @@ func (s *Session) runTool(ctx context.Context, call llm.ToolCall) (string, bool)
 		out, err = s.outputRead(call.Args)
 	case "runbook_read":
 		out, err = s.runbookRead(call.Args)
+	case "local_list":
+		out, err = s.localList(call.Args)
+	case "local_read":
+		out, err = s.localRead(call.Args)
 	default:
 		out, err = s.hostTool(ctx, call)
 	}

@@ -103,7 +103,7 @@ func TestPromptPlainMessage(t *testing.T) {
 }
 
 func TestFooterAndFormatting(t *testing.T) {
-	f := turnFooter("read-only", "qwen3 · ollama", 1234, 56, 4200*time.Millisecond)
+	f := turnFooter("read-only", "qwen3 · ollama", "~/code/shop", 1234, 56, 4200*time.Millisecond)
 	for _, want := range []string{"read-only", "qwen3 · ollama", "1.2k", "56", "4.2s"} {
 		if !strings.Contains(f, want) {
 			t.Errorf("footer %q missing %q", f, want)
@@ -118,7 +118,7 @@ func TestFooterAndFormatting(t *testing.T) {
 }
 
 func TestBannerShowsSetupHintWhenUnconfigured(t *testing.T) {
-	b := banner("v0.1.0", "no model", "read-only", nil, false)
+	b := banner("v0.1.0", "no model", "read-only", "", nil, false)
 	for _, want := range []string{"vio", "not configured", "/setup", "read-only", "/add"} {
 		if !strings.Contains(b, want) {
 			t.Errorf("banner missing %q:\n%s", want, b)

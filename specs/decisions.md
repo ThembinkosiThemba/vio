@@ -168,3 +168,19 @@ documented pairing, and Caddy is honoured when the project already chose it.
 language and builds run on the host); Caddy everywhere (fewer moving parts, less
 familiar to operators); a `vio deploy --domain ...` command as the primary interface
 (rejected: the agent must be able to do it from a sentence).
+
+## 2026-11-20 — Workspace: per-folder grants, scoped in code
+
+**Decision:** The agent reads local files only inside a folder the operator granted at
+startup or with `/cd` (session or remembered). Remembered folders are a plain list in
+`<config>/workspaces` (0600); a remembered parent covers its subfolders. Home, drive
+roots, system folders and vio's own dirs are never offered. `Resolve` checks scope on
+the path as written (so nothing outside is even stat'ed) and again after
+`EvalSymlinks`, case-insensitively on Windows and macOS. Env files return variable
+names only; key and credential files are refused; output is redacted and audited like
+host output and feeds taint checks.
+**Why:** Deploys need to read the project, and coding agents have taught operators to
+expect a trust prompt per folder. A path check in code, not a prompt rule, is what
+keeps `~/.ssh` out of the conversation.
+**Alternatives:** Reading anything under the current directory without asking; a
+YAML store (no structure needed beyond a list of paths).

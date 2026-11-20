@@ -34,6 +34,7 @@ const (
 	KindRollback     = "rollback"
 	KindInventory    = "inventory"
 	KindTrust        = "trust"
+	KindWorkspace    = "workspace" // a project folder opened or closed for the agent
 )
 
 // Record is one audit line. Args must already be redacted by the caller.

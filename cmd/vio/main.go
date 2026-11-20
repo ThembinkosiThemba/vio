@@ -1,4 +1,5 @@
-// Command vio is a tiny, safety-first agent that runs and secures servers.
+// Command vio is a tiny, safety-first agent that deploys projects to your own
+// servers and keeps them running and secure.
 // See specs/plan.md for the architecture.
 package main
 
@@ -33,10 +34,11 @@ const (
 	exitRevert   = 6
 )
 
-const usage = `vio: the tiny server agent
+const usage = `vio: ship to your own server
 
 Usage:
   vio                       start a chat with the agent
+  vio -C <dir> [command]    run as if started in <dir> (the project folder)
   vio <command> [arguments]
 
 Commands:
@@ -65,7 +67,7 @@ Run 'vio <command> -h' for command help.
 
 func main() {
 	args := os.Args[1:]
-	if len(args) == 0 {
+	if len(args) == 0 || (len(args) == 2 && args[0] == "-C") {
 		// The chat handles Ctrl-C itself: it stops the current reply, not vio.
 		os.Exit(run(context.Background(), args, os.Stdin, os.Stdout, os.Stderr))
 	}
@@ -79,6 +81,7 @@ type app struct {
 	stdin          *os.File
 	stdout, stderr io.Writer
 	paths          config.Paths
+	workdir        string // -C: the folder to treat as the project
 
 	auditOnce sync.Once
 	auditLog  *audit.Log
@@ -139,6 +142,12 @@ func run(ctx context.Context, args []string, stdin *os.File, stdout, stderr io.W
 		return exitError
 	}
 	a := &app{stdin: stdin, stdout: stdout, stderr: stderr, paths: paths}
+	if len(args) > 0 && args[0] == "-C" {
+		if len(args) < 2 {
+			return a.exitCode(usagef("-C needs a folder"))
+		}
+		a.workdir, args = args[1], args[2:]
+	}
 	if len(args) == 0 {
 		return a.exitCode(a.cmdChat())
 	}

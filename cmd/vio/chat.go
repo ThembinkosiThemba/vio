@@ -63,6 +63,9 @@ func (a *app) cmdChat() error {
 		return err
 	}
 
+	if err := c.openFolder(a.startDir(), a.workdir == ""); err != nil {
+		c.ui.fail(err.Error())
+	}
 	c.printBanner()
 	if problem != "" {
 		c.callout(problem)
@@ -154,7 +157,7 @@ func (c *chat) turn(ctx context.Context, line string) {
 		c.ui.fail(friendlyError(err, c.cfg))
 	}
 	fmt.Fprintln(c.a.stdout)
-	fmt.Fprintln(c.a.stdout, turnFooter(c.mode, c.modelLabel(),
+	fmt.Fprintln(c.a.stdout, turnFooter(c.mode, c.modelLabel(), c.folderLabel(),
 		after.InputTokens-before.InputTokens, after.OutputTokens-before.OutputTokens, time.Since(start)))
 	fmt.Fprintln(c.a.stdout)
 }
@@ -196,8 +199,8 @@ func (c *chat) printBanner() {
 	}
 	ver := strings.Fields(version.String())[1]
 	label := c.modelLabel()
-	fmt.Fprint(c.a.stdout, banner(ver, label, c.mode, names, c.s.Model() != nil))
-	fmt.Fprintf(c.a.stdout, "  %s\n\n", sFaint.Render("Ask about your servers in plain language. Type / for commands."))
+	fmt.Fprint(c.a.stdout, banner(ver, label, c.mode, c.folderLabel(), names, c.s.Model() != nil))
+	fmt.Fprintf(c.a.stdout, "  %s\n\n", sFaint.Render("Ask about your servers, or say \"deploy this to <server>\". Type / for commands."))
 }
 
 func (c *chat) callout(msg string) {
@@ -247,6 +250,8 @@ func (c *chat) command(line string) bool {
 		}
 	case "hosts", "servers":
 		c.listHosts()
+	case "cd", "workspace", "folder":
+		err = c.folderCommand(name, args)
 	case "add":
 		err = c.addHost(ctx)
 	case "trust":

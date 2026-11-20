@@ -25,6 +25,7 @@ import (
 	"github.com/ThembinkosiThemba/vio/internal/tools/change"
 	"github.com/ThembinkosiThemba/vio/internal/tools/observe"
 	"github.com/ThembinkosiThemba/vio/internal/transport"
+	"github.com/ThembinkosiThemba/vio/internal/workspace"
 )
 
 // UI is how the session talks to the operator.
@@ -94,6 +95,7 @@ type Session struct {
 	history []llm.Message
 	hosts   map[string]*tools.Host
 	usage   llm.Usage
+	ws      *workspace.Workspace // project folder the operator granted, or nil
 
 	proposed []plan.Action
 	goal     string
@@ -143,7 +145,11 @@ func (s *Session) refreshSystem() error {
 	if err != nil {
 		return err
 	}
-	s.system = systemPrompt(inv, s.opts)
+	root := ""
+	if s.ws != nil {
+		root = s.ws.Root
+	}
+	s.system = systemPrompt(inv, s.opts, root)
 	for _, h := range inv.All() {
 		s.trusted.WriteString(h.Notes + "\n" + h.Name + "\n" + h.User + "\n")
 	}

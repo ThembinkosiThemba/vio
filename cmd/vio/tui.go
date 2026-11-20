@@ -67,7 +67,7 @@ func runForm(groups ...*huh.Group) error {
 var errCancelled = errors.New("cancelled")
 
 // banner is shown when the chat opens.
-func banner(version, model, mode string, hosts []string, configured bool) string {
+func banner(version, model, mode, folder string, hosts []string, configured bool) string {
 	label := lipgloss.NewStyle().Foreground(cFaint).Width(7)
 	row := func(k, v string) string { return label.Render(k) + v }
 
@@ -84,14 +84,20 @@ func banner(version, model, mode string, hosts []string, configured bool) string
 		hostLine = sMuted.Render(strings.Join(shown, ", "))
 	}
 
+	folderLine := sFaint.Render("none  ·  /cd <path>")
+	if folder != "" {
+		folderLine = sMuted.Render(folder)
+	}
+
 	title := sBold.Render("vio") + "  " + sFaint.Render(version)
 	body := strings.Join([]string{
 		title,
-		sMuted.Render("the tiny server agent"),
+		sMuted.Render("ship to your own server"),
 		"",
 		row("model", modelLine),
 		row("mode", sAccent.Render("●")+" "+sMuted.Render(mode)),
 		row("hosts", hostLine),
+		row("folder", folderLine),
 	}, "\n")
 	box := lipgloss.NewStyle().
 		Border(lipgloss.RoundedBorder()).
@@ -103,14 +109,19 @@ func banner(version, model, mode string, hosts []string, configured bool) string
 }
 
 // turnFooter is printed after every reply.
-func turnFooter(mode, model string, in, out int, d time.Duration) string {
+func turnFooter(mode, model, folder string, in, out int, d time.Duration) string {
 	sep := sFaint.Render("  ·  ")
 	parts := []string{
 		sAccent.Render("●") + " " + sMuted.Render(mode),
 		sMuted.Render(model),
+	}
+	if folder != "" {
+		parts = append(parts, sMuted.Render(folder))
+	}
+	parts = append(parts,
 		sMuted.Render("↑ "+compact(in)) + " " + sMuted.Render("↓ "+compact(out)),
 		sMuted.Render(roundDuration(d)),
-	}
+	)
 	return "  " + strings.Join(parts, sep)
 }
 
@@ -147,6 +158,8 @@ var slashCommands = []slashCommand{
 	{"help", "", "show commands and shortcuts"},
 	{"setup", "", "choose the model provider"},
 	{"model", "", "switch the model"},
+	{"cd", "<path>", "open a project folder for vio to read"},
+	{"workspace", "[close|forget]", "show, close or forget the project folder"},
 	{"hosts", "", "list your servers"},
 	{"add", "", "add a server"},
 	{"trust", "[name]", "verify and trust a server's SSH key"},

@@ -55,7 +55,7 @@ internal/redact     secret masking
 internal/audit      hash-chained JSONL log
 internal/checks     deterministic security baseline (no LLM)
 internal/deploy     project detection, recipes, default stack (phase 5, planned)
-internal/workspace  local folder grants and path scoping (phase 5, planned)
+internal/workspace  local folder grants and path scoping
 internal/sshconfig  ~/.ssh/config reader (hosts add <alias>, hosts import)
 internal/facts      host facts (distro, init, package manager, firewall, SSH port)
 internal/runbooks   embedded + operator markdown runbooks

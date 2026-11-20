@@ -356,6 +356,8 @@ groups:
         <thead><tr><th>Command</th><th>What it does</th></tr></thead>
         <tbody>
           <tr><td><code>/setup</code>, <code>/model</code></td><td>Choose the provider; switch the model.</td></tr>
+          <tr><td><code>/cd &lt;path&gt;</code></td><td>Open a project folder for vio to read (it asks first).</td></tr>
+          <tr><td><code>/workspace [close|forget]</code></td><td>Show the open folder; close it, or close it and stop remembering it.</td></tr>
           <tr><td><code>/hosts</code>, <code>/add</code>, <code>/rm</code></td><td>List, add and remove servers.</td></tr>
           <tr><td><code>/trust [name]</code></td><td>Verify and trust a server's SSH key.</td></tr>
           <tr><td><code>/check [name]</code></td><td>Run the security baseline (no model involved).</td></tr>
@@ -381,7 +383,7 @@ groups:
       <div class="note warn"><p>Deploying is in development (<a href="https://github.com/ThembinkosiThemba/vio/issues/4">#4</a>, <a href="https://github.com/ThembinkosiThemba/vio/issues/5">#5</a>). This section describes how it will work; today vio investigates, audits and hardens servers.</p></div>
       <p>Run <code>vio</code> inside your project and say what you want: <em>"deploy this to web-1"</em>, or <em>"put github.com/me/shop on web-1 at shop.example.com"</em>. There are no flags to learn. vio looks at the project and the server, asks only for what it can't work out (a domain, the values of env vars), and shows you one plan for the whole deploy.</p>
       <h3>Folder access</h3>
-      <p>The first time you start vio in a folder, it asks whether it may read it: for this session, always, or not at all. Use <code>/cd &lt;path&gt;</code> to switch folders and <code>/workspace</code> to see the current one. vio never reads outside that folder, and it sends only the <em>names</em> of secrets in <code>.env</code> files to the model, never their values.</p>
+      <p>This part already works. The first time you start vio in a folder (or with <code>vio -C &lt;path&gt;</code>), it asks whether it may read it: for this session, always, or not at all. Your home folder, drive roots and system folders are never offered. Use <code>/cd &lt;path&gt;</code> to switch folders and <code>/workspace</code> to see the current one. Remembered folders are listed in <code>workspaces</code> in vio's config folder. vio never reads outside that folder, and it sends only the <em>names</em> of secrets in <code>.env</code> files to the model, never their values.</p>
       <h3>What it sets up</h3>
       <p>If you don't name a stack, vio picks one:</p>
       <div class="table"><table>
