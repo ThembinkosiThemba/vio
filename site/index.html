@@ -187,11 +187,8 @@ h1 {
 /* models */
 .models { padding: 72px 0 0; text-align: center; }
 .models p { margin: 0 0 18px; font-size: 13px; color: var(--faint); }
-.chips { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; }
-.chips span {
-  padding: 6px 14px; border-radius: 999px; border: 1px solid var(--line);
-  font: 13px var(--mono); color: var(--muted);
-}
+.badges { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; }
+.badges img { height: 24px; width: auto; border-radius: 4px; }
 
 /* features */
 section.features { padding: 120px 0 0; }
@@ -307,8 +304,13 @@ footer a:hover { color: var(--text); }
   <section class="models">
     <div class="wrap">
       <p>Bring any model</p>
-      <div class="chips">
-        <span>Ollama</span><span>Anthropic</span><span>OpenAI</span><span>OpenRouter</span><span>vLLM</span><span>LM Studio</span>
+      <div class="badges">
+        <picture><source srcset="https://img.shields.io/badge/Ollama-1a1a1a?style=flat-square&amp;logo=ollama&amp;logoColor=white" media="(prefers-color-scheme: dark)"><img src="https://img.shields.io/badge/Ollama-f2f2f2?style=flat-square&amp;logo=ollama&amp;logoColor=black" alt="Ollama" height="24" loading="lazy"></picture>
+        <picture><source srcset="https://img.shields.io/badge/Anthropic-1a1a1a?style=flat-square&amp;logo=anthropic&amp;logoColor=white" media="(prefers-color-scheme: dark)"><img src="https://img.shields.io/badge/Anthropic-f2f2f2?style=flat-square&amp;logo=anthropic&amp;logoColor=black" alt="Anthropic" height="24" loading="lazy"></picture>
+        <picture><source srcset="https://img.shields.io/badge/OpenAI-1a1a1a?style=flat-square" media="(prefers-color-scheme: dark)"><img src="https://img.shields.io/badge/OpenAI-f2f2f2?style=flat-square" alt="OpenAI" height="24" loading="lazy"></picture>
+        <picture><source srcset="https://img.shields.io/badge/OpenRouter-1a1a1a?style=flat-square&amp;logo=openrouter&amp;logoColor=white" media="(prefers-color-scheme: dark)"><img src="https://img.shields.io/badge/OpenRouter-f2f2f2?style=flat-square&amp;logo=openrouter&amp;logoColor=black" alt="OpenRouter" height="24" loading="lazy"></picture>
+        <picture><source srcset="https://img.shields.io/badge/vLLM-1a1a1a?style=flat-square&amp;logo=vllm&amp;logoColor=white" media="(prefers-color-scheme: dark)"><img src="https://img.shields.io/badge/vLLM-f2f2f2?style=flat-square&amp;logo=vllm&amp;logoColor=black" alt="vLLM" height="24" loading="lazy"></picture>
+        <picture><source srcset="https://img.shields.io/badge/LM%20Studio-1a1a1a?style=flat-square&amp;logo=lmstudio&amp;logoColor=white" media="(prefers-color-scheme: dark)"><img src="https://img.shields.io/badge/LM%20Studio-f2f2f2?style=flat-square&amp;logo=lmstudio&amp;logoColor=black" alt="LM Studio" height="24" loading="lazy"></picture>
       </div>
     </div>
   </section>
