@@ -145,3 +145,26 @@ lines, so a dependency (e.g. `kevinburke/ssh_config`) is not worth its surface.
 **Alternatives:** Shelling out to `ssh -G <alias>` (needs OpenSSH on the operator
 machine and runs `Match exec`, i.e. arbitrary commands from config); a third-party
 parser; relaxing `Validate` to allow missing `addr`/`user`.
+
+## 2026-11-20 — Deploy-first positioning; deploy is an agent capability
+
+**Decision:** Zero-config deployment becomes vio's lead use case: point it at a server
+and a project (local folder, repo, or path on the host) and it ends with the app live
+behind a reverse proxy and TLS on a hardened host. Hardening stops being a separate
+product and becomes part of every deploy plan. Deploying is built as agent tools, a
+`deploy` runbook and a workspace grant, used in conversation; any subcommand only
+pre-fills the chat and never bypasses the agent or the plan pipeline. Default stack when
+the user names none: Docker for the runtime (project Dockerfile/compose, or a generated
+Dockerfile); nginx as the proxy, or Caddy when the project ships a Caddyfile; certbot
+for TLS with nginx when there is a domain. Defaults live in a recipe table in code.
+**Why:** Hardening is done once per box; shipping is done every week. People reach for
+a PaaS because deploying to their own VPS is fiddly, not because they want a control
+plane. The existing plan/policy/guard/audit core already makes the risky parts safe, so
+a deploy is just a bigger plan. Most users run `vio` and talk to it, so flags would be
+the wrong interface. Docker gives one recipe shape for every stack and isolates the
+project's build code from the host; nginx + certbot is the most familiar and best
+documented pairing, and Caddy is honoured when the project already chose it.
+**Alternatives:** Native runtimes under systemd (smaller footprint, but one recipe per
+language and builds run on the host); Caddy everywhere (fewer moving parts, less
+familiar to operators); a `vio deploy --domain ...` command as the primary interface
+(rejected: the agent must be able to do it from a sentence).

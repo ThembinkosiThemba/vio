@@ -4,8 +4,8 @@ Guidance for AI coding agents (and humans) working on this repository.
 
 ## What this is
 
-**vio** is a tiny, safety-first agent that runs and secures Linux servers over SSH.
-It is a single Go binary. The LLM reasons with read-only tools; every change goes
+**vio** is a tiny, safety-first agent that deploys projects to Linux servers over SSH
+and keeps them running and secure. It is a single Go binary. The LLM reasons with read-only tools; every change goes
 through a typed plan → policy → approval → guarded apply → verify → audit pipeline.
 
 - Full architecture and roadmap: [specs/plan.md](specs/plan.md) — read it before
@@ -14,8 +14,13 @@ through a typed plan → policy → approval → guarded apply → verify → au
   architectural choice or new dependency.
 
 Status: pre-alpha. Phases 0–4 are implemented; integration, lockout and injection-eval
-suites are still missing (see `specs/plan.md` §11). Phase 5 (on-host agent) is out of
-scope until those exist.
+suites are still missing (see `specs/plan.md` §11). Phase 5 (zero-config deploy and
+workspace, §5.18–5.19) is the current focus. Phase 6 (on-host agent) is out of scope
+until the test suites exist.
+
+New capabilities are agent tools, runbooks and grants the model uses in conversation.
+A subcommand may pre-fill the chat; it must never be the only way in or skip the plan
+pipeline.
 
 ## Commands
 
@@ -49,6 +54,8 @@ internal/guard      lockout dead-man switch, validators, probes
 internal/redact     secret masking
 internal/audit      hash-chained JSONL log
 internal/checks     deterministic security baseline (no LLM)
+internal/deploy     project detection, recipes, default stack (phase 5, planned)
+internal/workspace  local folder grants and path scoping (phase 5, planned)
 internal/sshconfig  ~/.ssh/config reader (hosts add <alias>, hosts import)
 internal/facts      host facts (distro, init, package manager, firewall, SSH port)
 internal/runbooks   embedded + operator markdown runbooks

@@ -4,11 +4,11 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>vio docs</title>
-<meta name="description" content="How to install and use vio: chat with your servers, run the security baseline, review and apply plans, roll back, write policy, and connect other agents over MCP.">
+<meta name="description" content="How to install and use vio: deploy projects to your own servers, chat with them, run the security baseline, review and apply plans, roll back, write policy, and connect other agents over MCP.">
 <meta name="theme-color" content="#0a0a0a" media="(prefers-color-scheme: dark)">
 <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
 <meta property="og:title" content="vio docs">
-<meta property="og:description" content="Install vio, connect a server, and make safe, reviewable changes over SSH.">
+<meta property="og:description" content="Install vio, connect a server, deploy your project, and make safe, reviewable changes over SSH.">
 <meta property="og:type" content="website">
 <link rel="icon" href="img/favicon-32.png" sizes="32x32" type="image/png" media="(prefers-color-scheme: light)">
 <link rel="icon" href="img/favicon-32-white.png" sizes="32x32" type="image/png" media="(prefers-color-scheme: dark)">
@@ -219,6 +219,7 @@ footer a:hover { color: var(--text); }
         <li><a href="#servers">Servers</a></li>
         <li class="group">Use</li>
         <li><a href="#chat">Chatting with vio</a></li>
+        <li><a href="#deploy">Deploying a project</a></li>
         <li><a href="#changes">Making changes</a></li>
         <li><a href="#check">Security baseline</a></li>
         <li><a href="#plans">Plans as files</a></li>
@@ -244,7 +245,7 @@ footer a:hover { color: var(--text); }
   <article>
     <section id="overview">
       <h1>vio documentation</h1>
-      <p class="lede">vio is a small agent that looks after Linux servers over SSH. You talk to it in plain language; it investigates with read-only tools and fixes things through plans you approve.</p>
+      <p class="lede">vio is a small agent that deploys your projects to Linux servers you own, over SSH, and keeps them running and secure. You talk to it in plain language; it investigates with read-only tools and changes things only through plans you approve.</p>
 
       <h3>How it works</h3>
       <p>vio splits the work into two loops. The <strong>model proposes</strong>: it reads logs, configs and system state with observe tools, and when a change would help it calls change tools that only produce a dry run. The <strong>code disposes</strong>: vio turns those proposals into a plan, checks it against a policy written in code, asks you, and then runs exactly what you approved, verifying and rolling back as needed. The model is never in the execution loop.</p>
@@ -373,6 +374,28 @@ groups:
         <li><code>change</code> (default): typed changes such as editing a config, managing services, packages, users, SSH keys and the firewall, always with your approval.</li>
         <li><code>dangerous</code>: also raw commands, deleting files, removing packages or users, and reboots. These always need explicit confirmation.</li>
       </ul>
+    </section>
+
+    <section id="deploy">
+      <h2>Deploying a project <a class="hash" href="#deploy">#</a></h2>
+      <div class="note warn"><p>Deploying is in development (<a href="https://github.com/ThembinkosiThemba/vio/issues/4">#4</a>, <a href="https://github.com/ThembinkosiThemba/vio/issues/5">#5</a>). This section describes how it will work; today vio investigates, audits and hardens servers.</p></div>
+      <p>Run <code>vio</code> inside your project and say what you want: <em>"deploy this to web-1"</em>, or <em>"put github.com/me/shop on web-1 at shop.example.com"</em>. There are no flags to learn. vio looks at the project and the server, asks only for what it can't work out (a domain, the values of env vars), and shows you one plan for the whole deploy.</p>
+      <h3>Folder access</h3>
+      <p>The first time you start vio in a folder, it asks whether it may read it: for this session, always, or not at all. Use <code>/cd &lt;path&gt;</code> to switch folders and <code>/workspace</code> to see the current one. vio never reads outside that folder, and it sends only the <em>names</em> of secrets in <code>.env</code> files to the model, never their values.</p>
+      <h3>What it sets up</h3>
+      <p>If you don't name a stack, vio picks one:</p>
+      <div class="table"><table>
+        <thead><tr><th></th><th>Default</th></tr></thead>
+        <tbody>
+          <tr><td>Runtime</td><td>Docker. Your <code>Dockerfile</code> or <code>compose.yaml</code> if you have one; otherwise vio writes a Dockerfile for the stack it detects (Node, Go, Python, Ruby, static sites).</td></tr>
+          <tr><td>Web server</td><td>nginx, or Caddy if your project ships a <code>Caddyfile</code>.</td></tr>
+          <tr><td>HTTPS</td><td>With a domain: certbot (nginx) or Caddy's automatic HTTPS. Without one, the app is served over plain HTTP on the server's IP, and vio says so.</td></tr>
+          <tr><td>Hardening</td><td>Firewall (only SSH, 80 and 443 open), key-only SSH and automatic security updates, in the same plan.</td></tr>
+        </tbody>
+      </table></div>
+      <p>Say "use Caddy" or "no Docker" and vio follows you instead. Containers listen only on the server itself; the web server is the only thing exposed to the internet.</p>
+      <h3>Redeploying and rolling back</h3>
+      <p>"Ship the latest" builds a new release next to the running one and switches over only after its health check passes. "Roll back shop on web-1" switches back to the previous release. Both are plans you approve.</p>
     </section>
 
     <section id="changes">

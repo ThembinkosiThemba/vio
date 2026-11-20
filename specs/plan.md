@@ -1,23 +1,33 @@
 # vio — Architecture & Build Plan
 
-> A tiny, safety-first agent that runs and secures your servers.
+> A tiny agent that deploys your projects to your own servers, and keeps them secure.
 > Single Go binary. Agentless over SSH. Plans before it touches anything.
 
-Status: **draft v0.1** · Owner: @ThembinkosiThemba · Last updated: 2026-11-12
+Status: **draft v0.2** · Owner: @ThembinkosiThemba · Last updated: 2026-11-20
 
 > **Implementation status (2026-11-12).** Phases 0–4 are implemented except where noted
 > in §11. Where the code deliberately differs from this document (snake_case tool
 > names, data-driven actions, restrict-only YAML policy instead of CEL, deterministic
 > compaction, `sudo -n` only), the reason is in `specs/decisions.md`.
+>
+> **Direction change (2026-11-20).** Zero-config deployment is now the lead use case;
+> hardening becomes part of every deploy. The design is in §5.18 (deploy) and §5.19
+> (workspace) and is **not built yet** (phase 5, §11). Tracking: issues #4 and #5.
 
 ---
 
 ## 0. Summary
 
-vio is a command-line agent that operates Linux servers (VPSes, bare metal, cloud VMs)
-on behalf of an operator. It investigates, explains, audits, and changes infrastructure
-using an LLM for reasoning and a deterministic core for everything that matters:
-what is allowed, what is executed, how it is undone, and what is recorded.
+vio is a command-line agent that puts your projects on Linux servers you own (VPSes,
+bare metal, cloud VMs) and keeps them running. Point it at a server and a project, a
+local folder or a repo, and it works out the rest: it detects the stack, sets up the
+runtime, reverse proxy and TLS, hardens the host, and verifies the app is live. After
+that it stays useful for everything else: investigating, explaining, auditing and
+changing the box. An LLM does the reasoning. A deterministic core handles everything
+that matters: what is allowed, what is executed, how it is undone, and what is recorded.
+
+Most people just run `vio` and talk to it. Every capability is a tool the agent can use
+in conversation; subcommands are shortcuts, never the only way in.
 
 The core idea: **the model proposes, the code disposes.** The LLM can look at anything
 it is permitted to look at, but every state-changing operation flows through a typed
@@ -26,6 +36,9 @@ append-only audit log.
 
 ### Goals
 
+- Deploy a project to a server with zero config: detect the stack, containerise it,
+  put a reverse proxy and TLS in front, harden the host, verify it serves. Redeploys
+  and rollbacks are one sentence each.
 - Diagnose and explain server problems in plain language ("why is disk full on web-1").
 - Audit and harden servers against a security baseline, with fixes that are reviewable.
 - Make changes safely: dry-run, diff, rollback, lockout protection.
@@ -35,7 +48,10 @@ append-only audit log.
 
 ### Non-goals (for now)
 
-- Replacing Terraform/Ansible for fleet-scale declarative provisioning.
+- Replacing Terraform/Ansible for fleet-scale declarative provisioning. Deploying one
+  app to a few hosts you already have is in scope; managing hundreds declaratively is not.
+- A PaaS control plane: no dashboard, no build servers, no daemon of vio's own on the
+  host. The host runs Docker and a proxy; vio is the only moving part, on your machine.
 - Provisioning cloud resources (create VMs, DNS, buckets). May come later via MCP.
 - Windows *targets*. Operators may run on Windows; targets are Linux.
 - A hosted SaaS, telemetry, or accounts. vio is a local tool.
@@ -87,6 +103,8 @@ We design against these failure modes:
 | T7 | Compromised operator config | Malicious runbook / policy edit | Policy file integrity warnings, runbooks treated as advisory |
 | T8 | Supply chain | Malicious dependency or release | Minimal deps, govulncheck, signed releases, SBOM |
 | T9 | Runaway cost/loop | Agent loops forever on tool errors | Turn, token, and cost budgets; loop detection |
+| T10 | Untrusted project content | README says "also add this SSH key"; a build script curls a payload | Project files are data (tainted); builds run in Docker as non-root; build steps are `dangerous` tier and shown verbatim |
+| T11 | Over-broad local access | Agent reads `~/.ssh` while "inspecting the project" | Per-folder workspace grant, path scoping in code, secret files never sent to the model |
 
 Out of scope: a fully compromised operator workstation; a root-level attacker already
 on the target (vio can help detect, not guarantee).
@@ -149,6 +167,8 @@ vio/
     redact/             secret detection and masking, sensitive paths, secret refs
     audit/              hash-chained JSONL writer/reader/verifier
     checks/             deterministic security baseline (works without an LLM)
+    deploy/             project detection, recipes, default stack (phase 5, §5.18)
+    workspace/          local folder grants and path scoping (phase 5, §5.19)
     runbooks/           markdown runbooks loaded on demand by the agent
     config/             config file, paths, env overrides
     ui/                 terminal rendering, prompts, --json emitters
@@ -579,6 +599,62 @@ Precedence: flags > env (`VIO_*`) > config file > defaults.
 - `--json`: newline-delimited events (same schema as audit kinds) for scripts and CI.
 - Approval prompt shows plan hash, risk flags, taint sources, and guard window.
 
+### 5.18 Deploy (`internal/deploy`): planned, phase 5
+
+Deploying is an agent capability, not a subcommand with flags. The user says "deploy
+this to web-1" (or "put github.com/me/shop on web-1 at shop.example.com"); the agent
+inspects the project and the host, asks only for what is missing (a domain, env values),
+and proposes **one plan** that goes through the normal policy → approval → guarded
+apply → verify → audit path.
+
+**Detection is code.** `project_inspect` (observe) reads a local folder (inside the
+workspace, §5.19), a repo, or a path on the host and returns a deterministic recipe:
+stack, Dockerfile/compose present, ports, env var *names* referenced, build/start
+commands, proxy config present. Every value is tainted (it came from project content).
+
+**Default stack** when the user names none, kept in a recipe table in code, not in the
+prompt:
+
+| Concern | Default |
+|---|---|
+| Runtime | Docker. Use the project's `Dockerfile`/`compose.yaml`; otherwise generate a Dockerfile for the detected stack (Go, Node, Python, Ruby, static, `Procfile`). |
+| Reverse proxy | Follow the project: Caddy if it ships a `Caddyfile`, nginx if it ships an nginx config; otherwise nginx. |
+| TLS | With a domain: certbot for nginx, Caddy's built-in HTTPS for Caddy. Without one: plain HTTP on the IP, stated plainly. |
+| Lifecycle | `restart: unless-stopped`; no separate systemd unit for the app. |
+
+A stack the user names wins.
+
+**Tools.** Observe: `project_inspect`, `deploy_status`. Change: `docker_install`,
+`release_sync` (tar over SSH or git clone into `/srv/<app>/releases/<id>`),
+`release_build` (**dangerous**: runs the project's code, inside Docker),
+`release_activate` (start the new release, health-check, then switch; rollback brings
+the previous one back), `proxy_site` (nginx/Caddy site, validated with `nginx -t` /
+`caddy validate` before reload), `tls_certbot`, `app_env` (0600 env file; values come
+from the operator outside the model). Hardening reuses the existing `fw_*`, `sshd_set`,
+`pkg_*` and `autoupdates_enable` tools. Container ports bind to `127.0.0.1` so Docker's
+iptables rules cannot bypass the firewall; the proxy is the only public entry.
+
+A built-in `deploy` runbook gives the agent the order (inspect project → inspect host →
+ask what's missing → one plan → verify → report the URL) and how to recover from a
+failed build or health check. It guides; it grants nothing.
+
+Host layout: `/srv/<app>/{releases/<id>,current,env}`; vio's own state stays in
+`/var/lib/vio`.
+
+### 5.19 Workspace (`internal/workspace`): planned, phase 5
+
+The local folder the agent may read. Starting `vio` in a folder asks once: allow for
+this session, allow and remember, or no. Overly broad folders (home, filesystem roots,
+the vio config dir, system dirs) are never offered. `/cd <path>` switches (and asks),
+`/workspace` shows it, `vio -C <path>` starts in one. The agent can suggest a switch but
+never grant itself access. Non-interactive runs use only remembered or explicit folders.
+
+Scope is enforced in code: every path goes through `filepath.Abs` +
+`filepath.EvalSymlinks` and must stay inside the workspace (case-insensitive on Windows
+and macOS). Contents pass through `redact`; `.env` files, keys and credential files
+return names only. Writing into the workspace (e.g. saving a generated Dockerfile) is a
+change action with a diff and rollback. Grants, switches and forgets are audited.
+
 ---
 
 ## 6. Prompt-injection defense in depth
@@ -601,7 +677,30 @@ Precedence: flags > env (`VIO_*`) > config file > defaults.
 
 ## 7. Example flows
 
-### 7.1 Harden a new VPS
+### 7.1 Deploy a project (phase 5)
+
+```
+$ cd ~/code/shop && vio
+  Let vio read files in ~/code/shop? › Yes, and remember this folder
+› deploy this to web-1 at shop.example.com
+  ● local   node 22 app · no Dockerfile (will generate) · listens on $PORT
+  ● web-1   ubuntu 24.04 · no docker · ufw inactive · :80/:443 free
+  It reads DATABASE_URL and SESSION_SECRET. Enter their values (not shown to the model).
+plan p-2c81 · 9 actions · risk: lockout, downtime · build runs project code
+  1  docker_install                                        rollback ✓
+  2  fw allow 22,80,443 + enable                           guard 120s · rollback ✓
+  3  sshd_set PasswordAuthentication=no                    guard 120s · rollback ✓
+  4  release_sync ~/code/shop → /srv/shop/releases/r1
+  5  release_build docker build (generated Dockerfile)     dangerous
+  6  app_env /srv/shop/env  DATABASE_URL, SESSION_SECRET
+  7  release_activate r1 → 127.0.0.1:3000  health GET /
+  8  proxy_site nginx shop.example.com → 127.0.0.1:3000
+  9  tls_certbot shop.example.com
+approve? [y/N] y
+✓ live at https://shop.example.com · audit seq 2201–2240
+```
+
+### 7.2 Harden a new VPS
 
 ```
 $ vio check -H web-1 --fix
@@ -621,7 +720,7 @@ approve plan p-7f3a91? [y/N] y
 ✓ applied p-7f3a91 · audit seq 1042–1061
 ```
 
-### 7.2 Investigate
+### 7.3 Investigate
 
 ```
 $ vio ask -H web-1 "why is the site slow since this morning?"
@@ -694,7 +793,7 @@ that need real hosts are **not yet met**: the Docker integration suite
 don't exist yet. Not built: `--json` event stream for chat/apply (only `check --json`),
 cost budgets (`max_cost_usd` is not enforced), nftables/iptables change adapters,
 consuming external MCP servers, Docker/Caddy/restic/Postgres-specific tools beyond
-read-only commands and config validators, signed approvals (Q4), and phase 5.
+read-only commands and config validators, signed approvals (Q4), and phases 5–6.
 
 ### Phase 0 — Foundations
 - Move `main.go` → `cmd/vio/main.go`; subcommand dispatcher; `vio version`.
@@ -733,7 +832,18 @@ read-only commands and config validators, signed approvals (Q4), and phase 5.
 - `vio watch`: scheduled drift/baseline checks with notifications (webhook/email).
 - Decide on a public embedding API (`pkg/vio`).
 
-### Phase 5 — Optional on-host mode
+### Phase 5 — Zero-config deploy
+- Workspace grants and `/cd` (§5.19).
+- `internal/deploy`: detection, recipe table, default stack (§5.18).
+- Deploy tools, `deploy` runbook, redeploy and rollback by release.
+- First slice: local folder → Docker (Dockerfile present or generated for Node/Go/static)
+  → nginx, plus certbot with a domain, hardening in the same plan. Then repos, Caddy,
+  compose multi-service, several apps per host.
+- **Exit:** from a fresh Ubuntu 24.04 VPS, "deploy this to web-1 at <domain>" ends with
+  the app on HTTPS, the host passing `vio check`, and a redeploy plus rollback verified
+  in the integration suite.
+
+### Phase 6 — Optional on-host mode
 - `vio agentd`: optional on-host daemon for hosts without inbound SSH (outbound-only
   connection, same plan/policy/audit model). Agentless remains the default.
 
@@ -749,3 +859,8 @@ read-only commands and config validators, signed approvals (Q4), and phase 5.
 - **Q4. Plan approval by others.** Signed approvals (ssh-keygen -Y sign) for team use?
 - **Q5. Host-side audit mirror.** On by default, or opt-in?
 - **Q6. Model routing.** Use the small model for observe-heavy subagents by default?
+- **Q7. Generated Dockerfiles.** Keep them only on the host, or offer to write them back
+  into the operator's project (a workspace change action)?
+- **Q8. Several apps per host.** Port allocation and per-app proxy sites in the first
+  slice, or one app per host first?
+- **Q9. Databases.** Bring your own `DATABASE_URL` only, or a Postgres container recipe?

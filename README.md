@@ -6,7 +6,7 @@
 </p>
 
 <p align="center">
-  <b>A tiny, safety-first agent that runs and secures your servers.</b><br>
+  <b>A tiny agent that deploys your projects to your own servers, and keeps them secure.</b><br>
   Single Go binary · agentless over SSH · plans before it touches anything
 </p>
 
@@ -25,9 +25,17 @@
 
 ## What is vio?
 
-vio is a command-line agent for Linux servers. Ask it questions, have it audit
-a box, and let it fix what it finds. It always shows you a reviewable plan first,
-and it can undo every step.
+vio is a command-line agent for Linux servers you own. Run `vio` in your project,
+say "deploy this to web-1", and it works out the rest: it detects the stack,
+containerises it, puts nginx (or Caddy) and TLS in front, hardens the host, and checks
+the app is live. Afterwards you can ask it questions, have it audit the box, and let it
+fix what it finds. It always shows you a reviewable plan first, and it can undo every
+step.
+
+> **Deploying is in development** ([#4](https://github.com/ThembinkosiThemba/vio/issues/4),
+> [#5](https://github.com/ThembinkosiThemba/vio/issues/5)). Today vio investigates,
+> audits and hardens servers; the design for deploys is in
+> [specs/plan.md §5.18](specs/plan.md).
 
 Coding agents work in a git repo, so any mistake can be reverted. Live servers can't
 be reverted that way, so vio is built around one rule:
@@ -38,6 +46,19 @@ The LLM investigates using read-only tools. Every change is a typed action with 
 diff, a rollback, and risk flags. Changes go through a deterministic policy engine and
 need your approval. They run under a guard that auto-reverts if you lose access, and
 every step is recorded in a tamper-evident audit log.
+
+```text
+$ cd ~/code/shop && vio
+› deploy this to web-1 at shop.example.com
+  ● local   node 22 app · no Dockerfile (will generate) · listens on $PORT
+  ● web-1   ubuntu 24.04 · no docker · ufw inactive
+plan p-2c81 · 9 actions · risk: lockout, downtime · build runs project code
+  docker · firewall 22,80,443 · key-only SSH · release r1 · nginx · certbot
+approve? [y/N] y
+✓ live at https://shop.example.com
+```
+
+Hardening works on its own too:
 
 ```text
 $ vio check web-1 --fix
@@ -58,6 +79,11 @@ approve plan p-7f3a91? [y/N] y
 
 ## Features
 
+- **Zero-config deploys** *(in development)*. Point it at a folder or repo. It picks a
+  sensible stack (Docker, plus nginx and certbot when you have a domain, or Caddy when
+  the project uses it), unless you name your own.
+- **Just talk to it.** Every capability is something the agent can do from a sentence;
+  commands are shortcuts.
 - **Agentless.** Works on any Linux host you can SSH into. Nothing to install on the host.
 - **Plan → approve → apply.** Changes are typed, diffed, hashed, and approved as a whole plan.
 - **Lockout protection.** SSH and firewall changes arm a dead-man switch. If a *fresh*
@@ -71,8 +97,8 @@ approve plan p-7f3a91? [y/N] y
   also works offline and in CI.
 - **Audit log.** Every observation, approval, and command is written to an append-only,
   hash-chained log.
-- **Any model.** Anthropic, any OpenAI-compatible endpoint (OpenRouter, Ollama, vLLM),
-  or local models.
+- **Any model.** Local models through Ollama, Anthropic, OpenAI, OpenRouter, or any
+  OpenAI-compatible server (vLLM, LM Studio).
 - **Small and fast.** One static binary for Linux, macOS, and Windows.
 
 ## Install
@@ -98,7 +124,7 @@ checksum, and put the binary on your PATH. Set `VIO_VERSION=v0.1.1` to pin a ver
 ## Usage
 
 ```sh
-vio                                        # chat: ask, investigate, approve fixes
+vio                                        # chat: deploy, ask, investigate, approve fixes
 vio init                                   # config, policy, inventory
 vio attach                                 # manage the machine vio runs on
 vio hosts add web-1                        # details from ~/.ssh/config
@@ -140,6 +166,8 @@ Read the full design in [specs/plan.md](specs/plan.md).
 | 2 | Plan & apply: typed change tools, lockout guard, rollback |
 | 3 | Policy files, fleets, JSON output, more distros |
 | 4 | Docker, Caddy/nginx, TLS, MCP, scheduled drift checks |
+| 5 | Zero-config deploys and workspace grants (in progress) |
+| 6 | Optional on-host mode |
 
 ## Contributing
 

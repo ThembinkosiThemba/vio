@@ -3,12 +3,12 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>vio · the tiny server agent</title>
-<meta name="description" content="vio is a tiny AI agent that runs, debugs and secures your Linux servers over SSH. One small binary, any model, and nothing changes without your approval.">
+<title>vio · ship to your own server</title>
+<meta name="description" content="vio is a tiny AI agent that deploys your projects to your own Linux servers over SSH, then keeps them running and secure. One small binary, any model, and nothing changes without your approval.">
 <meta name="theme-color" content="#0a0a0a" media="(prefers-color-scheme: dark)">
 <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
-<meta property="og:title" content="vio · the tiny server agent">
-<meta property="og:description" content="A tiny AI agent that runs, debugs and secures your Linux servers over SSH. Nothing changes without your approval. Any model.">
+<meta property="og:title" content="vio · ship to your own server">
+<meta property="og:description" content="A tiny AI agent that deploys your projects to your own servers and keeps them secure. Nothing changes without your approval. Any model.">
 <meta property="og:type" content="website">
 <link rel="icon" href="img/favicon-32.png" sizes="32x32" type="image/png" media="(prefers-color-scheme: light)">
 <link rel="icon" href="img/favicon-32-white.png" sizes="32x32" type="image/png" media="(prefers-color-scheme: dark)">
@@ -112,6 +112,11 @@ h1 {
   background: linear-gradient(180deg, var(--text) 30%, color-mix(in srgb, var(--text) 55%, var(--bg)));
   -webkit-background-clip: text; background-clip: text; color: transparent;
 }
+.pill {
+  display: inline-flex; align-items: center; gap: 8px; padding: 4px 12px; border-radius: 999px;
+  border: 1px solid var(--line-strong); font-size: 13px; color: var(--muted);
+}
+.pill b { font-weight: 500; color: var(--text); }
 .lede { margin: 0 auto; max-width: 540px; font-size: clamp(17px, 2.2vw, 19px); line-height: 1.55; color: var(--muted); }
 
 /* install */
@@ -212,6 +217,7 @@ section.features { padding: 120px 0 0; }
 .cell h3 { margin: 18px 0 8px; font-size: 17px; font-weight: 600; letter-spacing: -.01em; }
 .cell p { margin: 0; font-size: 15px; line-height: 1.55; color: var(--muted); }
 .cell code { font-size: 13.5px; color: var(--text); }
+.cell .soon { display: block; margin-top: 10px; font: 500 12px var(--mono); color: var(--faint); }
 
 /* final */
 .final { padding: 140px 0 120px; text-align: center; }
@@ -265,8 +271,9 @@ footer a:hover { color: var(--text); }
 <main>
   <section class="hero">
     <div class="wrap">
-      <h1>The tiny server agent.</h1>
-      <p class="lede">vio runs, debugs and secures your Linux servers over SSH. One small binary, any model, and nothing changes without your approval.</p>
+      <a class="pill" href="https://github.com/ThembinkosiThemba/vio/issues/4"><b>Zero-config deploys</b> in development →</a>
+      <h1>Ship to your own server.</h1>
+      <p class="lede">vio is a tiny agent that deploys your projects to Linux servers you own, then keeps them running and secure. One small binary, any model, and nothing changes without your approval.</p>
 
       <div class="install" id="install">
         <input type="radio" name="os" id="os-unix" checked>
@@ -294,9 +301,9 @@ footer a:hover { color: var(--text); }
         <p class="install-note">Then run <code>vio</code>. One binary, nothing installed on your servers.</p>
       </div>
 
-      <div class="term" role="img" aria-label="Demo: the user asks vio whether anything is wrong with web-1. vio finds password login enabled with thousands of failed attempts and an exposed database port, proposes a plan, and applies it after approval with a verified fresh login.">
+      <div class="term" role="img" aria-label="Demo: in a project folder, the user asks vio to deploy it to web-1 at shop.example.com. vio detects a Node app and an unprotected server, proposes one plan with Docker, nginx, a certificate, a firewall and key-only SSH, and after approval reports the site live over HTTPS.">
         <div class="term-bar"><div class="dots"><i></i><i></i><i></i></div><span>vio</span></div>
-<pre id="demo"><span class="l"><span class="d">$</span> <span class="you t" data-text="vio">vio</span></span><span class="l"><span class="d">vio 0.1 · 2 hosts · qwen3 via ollama</span></span><span class="l"> </span><span class="l"><span class="d">›</span> <span class="you t" data-text="is anything wrong with web-1?">is anything wrong with web-1?</span></span><span class="l">  <span class="ok">●</span> <span class="d">web-1  checking load, disk, services, firewall</span></span><span class="l">  <span class="ok">●</span> <span class="d">web-1  reading sshd config and auth log</span></span><span class="l"> </span><span class="l">Two things need attention on <span class="b">web-1</span>:</span><span class="l">  1. Password login is on, with <span class="wa">3,412 failed root logins</span> today.</span><span class="l">  2. The firewall is off and <span class="wa">Postgres :5432</span> is public.</span><span class="l">Want me to plan a fix? Nothing changes until you approve.</span><span class="l"> </span><span class="l"><span class="d">›</span> <span class="you t" data-text="yes, fix both">yes, fix both</span></span><span class="l">  <span class="b">plan p-7f3a</span> <span class="d">· 3 changes · lockout guard on</span></span><span class="l">    sshd  PasswordAuthentication no</span><span class="l">    ufw   allow 22, 80, 443 · deny 5432 · enable</span><span class="l">  approve? <span class="d">[y/N]</span> <span class="you">y</span></span><span class="l">  <span class="ok">✓</span> applied <span class="d">·</span> fresh SSH login ok <span class="d">· audit #1042</span></span><span class="l"><span class="d">›</span> <span class="caret"></span></span></pre>
+<pre id="demo"><span class="l"><span class="d">$</span> <span class="you t" data-text="vio">vio</span></span><span class="l"><span class="d">vio 0.1 · ~/code/shop · qwen3 via ollama</span></span><span class="l"> </span><span class="l"><span class="d">›</span> <span class="you t" data-text="deploy this to web-1 at shop.example.com">deploy this to web-1 at shop.example.com</span></span><span class="l">  <span class="ok">●</span> <span class="d">local  node 22 app · no Dockerfile, will write one</span></span><span class="l">  <span class="ok">●</span> <span class="d">web-1  ubuntu 24.04 · no docker · firewall off</span></span><span class="l"> </span><span class="l">Ready to ship <span class="b">shop</span> to web-1. I'll also lock the box down:</span><span class="l">  <span class="wa">password login is on</span> and <span class="wa">the firewall is off</span>.</span><span class="l"> </span><span class="l">  <span class="b">plan p-2c81</span> <span class="d">· 9 changes · lockout guard on</span></span><span class="l">    docker  install · build release r1</span><span class="l">    nginx   shop.example.com → :3000 · certbot</span><span class="l">    ufw     allow 22, 80, 443 · enable</span><span class="l">    sshd    PasswordAuthentication no</span><span class="l">  approve? <span class="d">[y/N]</span> <span class="you">y</span></span><span class="l">  <span class="ok">✓</span> applied <span class="d">·</span> fresh SSH login ok <span class="d">·</span> health check ok</span><span class="l">  <span class="ok">✓</span> live at <span class="b">https://shop.example.com</span></span><span class="l"><span class="d">›</span> <span class="caret"></span></span></pre>
       </div>
     </div>
   </section>
@@ -322,11 +329,11 @@ footer a:hover { color: var(--text); }
         <p>Built for machines you can't afford to break.</p>
       </div>
       <div class="grid">
-        <div class="cell"><div class="n">01</div><h3>Just type <code>vio</code></h3><p>A conversation, not a manual. Ask about your servers in plain language.</p></div>
+        <div class="cell"><div class="n">01</div><h3>Deploy from a sentence</h3><p>"Deploy this to web-1." Docker, nginx and HTTPS are picked for you, and the box is hardened in the same plan. <span class="soon">In development</span></p></div>
         <div class="cell"><div class="n">02</div><h3>Looks before it touches</h3><p>Investigating is free. Every change is a plan with a diff and a rollback that you approve first.</p></div>
         <div class="cell"><div class="n">03</div><h3>Never locks you out</h3><p>SSH and firewall changes roll back on their own unless a fresh login works.</p></div>
         <div class="cell"><div class="n">04</div><h3>Any model</h3><p>A local model through Ollama, or any hosted API. Your keys, your choice.</p></div>
-        <div class="cell"><div class="n">05</div><h3>Nothing on your servers</h3><p>Agentless over SSH. One static binary, on your machine only.</p></div>
+        <div class="cell"><div class="n">05</div><h3>Nothing extra on your servers</h3><p>Agentless over SSH. Your app, Docker and a web server; vio itself stays on your machine.</p></div>
         <div class="cell"><div class="n">06</div><h3>Every action audited</h3><p>A tamper-evident log of what it saw, proposed and did.</p></div>
       </div>
     </div>
@@ -338,7 +345,7 @@ footer a:hover { color: var(--text); }
         <source srcset="img/mark-white.png" media="(prefers-color-scheme: dark)">
         <img src="img/mark-black.png" alt="" width="56" height="56">
       </picture>
-      <h2>Point it at a server.</h2>
+      <h2>Point it at a server. Ship.</h2>
       <p>It looks first, plans second, and changes nothing without your approval.</p>
       <div class="cta">
         <a class="btn primary" href="#install">Install vio</a>
