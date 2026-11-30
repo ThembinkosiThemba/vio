@@ -22,7 +22,7 @@ func All() []tools.Tool {
 		runCommand{}, readFile{}, hostFacts{},
 		fsList, fsStat, fsGrep, procList, netListeners, netConnections,
 		fwStatus, svcStatus, svcList, logJournal, logTail,
-		pkgQuery, pkgUpdates, userList, sshdEffective, diskUsage, tlsCert,
+		pkgQuery, pkgUpdates, userList, sshdEffective, diskUsage, tlsCert, deployStatus,
 	}
 }
 

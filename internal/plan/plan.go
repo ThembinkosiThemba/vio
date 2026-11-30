@@ -73,6 +73,7 @@ const (
 	RiskDowntime     Risk = "downtime"     // may interrupt a service
 	RiskDataLoss     Risk = "data_loss"    // may destroy data
 	RiskIrreversible Risk = "irreversible" // cannot be rolled back
+	RiskProjectCode  Risk = "project_code" // runs code from the operator's project (a build)
 )
 
 // Step is one unit of work on the host. Steps run as root, in order.
@@ -82,6 +83,7 @@ type Step struct {
 	Args    []string `json:"args,omitempty"`    // run: argv
 	Path    string   `json:"path,omitempty"`    // write: absolute path
 	Content string   `json:"content,omitempty"` // write: file content; secret://NAME refs resolve at apply time
+	Data    []byte   `json:"data,omitempty"`    // write: binary content (e.g. an upload archive), used instead of Content
 	Mode    string   `json:"mode,omitempty"`    // write: octal, e.g. "0644"
 	Owner   string   `json:"owner,omitempty"`   // write: user[:group], optional
 }

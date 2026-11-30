@@ -275,9 +275,13 @@ func runChecked(ctx context.Context, x transport.Executor, args []string) error 
 }
 
 func writeStep(ctx context.Context, x transport.Executor, s plan.Step) error {
-	content, err := ResolveSecrets(s.Content)
-	if err != nil {
-		return err
+	data := s.Data
+	if data == nil {
+		content, err := ResolveSecrets(s.Content)
+		if err != nil {
+			return err
+		}
+		data = []byte(content)
 	}
 	mode := fs.FileMode(0o644)
 	if s.Mode != "" {
@@ -290,7 +294,7 @@ func writeStep(ctx context.Context, x transport.Executor, s plan.Step) error {
 	if err := runChecked(ctx, x, []string{"mkdir", "-p", "--", path.Dir(s.Path)}); err != nil {
 		return err
 	}
-	if err := x.WriteFile(ctx, s.Path, []byte(content), mode); err != nil {
+	if err := x.WriteFile(ctx, s.Path, data, mode); err != nil {
 		return err
 	}
 	if s.Owner != "" {
