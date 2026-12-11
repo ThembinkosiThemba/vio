@@ -8,16 +8,23 @@
       name="description"
       content="vio is a tiny AI agent that deploys your projects to your own Linux servers over SSH, then keeps them running and secure. One small binary, any model, and nothing changes without your approval."
     />
-    <meta
-      name="theme-color"
-      content="#0a0a0a"
-      media="(prefers-color-scheme: dark)"
-    />
-    <meta
-      name="theme-color"
-      content="#ffffff"
-      media="(prefers-color-scheme: light)"
-    />
+    <meta name="theme-color" content="#0a0a0a" />
+    <script>
+      // Pick the theme before first paint so the page never flashes the wrong one.
+      (function () {
+        var t;
+        try {
+          t = localStorage.getItem("theme");
+        } catch (e) {}
+        if (t !== "light" && t !== "dark")
+          t = matchMedia("(prefers-color-scheme: light)").matches
+            ? "light"
+            : "dark";
+        document.documentElement.setAttribute("data-theme", t);
+        document.querySelector('meta[name="theme-color"]').content =
+          t === "light" ? "#ffffff" : "#0a0a0a";
+      })();
+    </script>
     <meta property="og:title" content="vio · ship to your own server" />
     <meta
       property="og:description"
@@ -51,16 +58,16 @@
         --bg-soft: #111111;
         --line: #1f1f1f;
         --line-strong: #2e2e2e;
-        --text: #ededed;
-        --muted: #a1a1a1;
-        --faint: #6b6b6b;
+        --text: #f5f5f5;
+        --muted: #c8c8c8;
+        --faint: #9a9a9a;
         --btn-bg: #ededed;
         --btn-text: #0a0a0a;
 
         --term-bg: #0d0d0d;
         --term-line: #222;
         --term-text: #e6e6e6;
-        --term-dim: #7c7c7c;
+        --term-dim: #9a9a9a;
         --term-ok: #4ade80;
         --term-warn: #fbbf24;
         --term-bad: #f87171;
@@ -73,19 +80,22 @@
           Consolas, monospace;
         color-scheme: dark;
       }
-      @media (prefers-color-scheme: light) {
-        :root {
-          --bg: #ffffff;
-          --bg-soft: #fafafa;
-          --line: #ebebeb;
-          --line-strong: #dcdcdc;
-          --text: #0a0a0a;
-          --muted: #5f5f5f;
-          --faint: #8f8f8f;
-          --btn-bg: #0a0a0a;
-          --btn-text: #ffffff;
-          color-scheme: light;
-        }
+      :root[data-theme="light"] {
+        --bg: #ffffff;
+        --bg-soft: #fafafa;
+        --line: #ebebeb;
+        --line-strong: #dcdcdc;
+        --text: #0a0a0a;
+        --muted: #3a3a3a;
+        --faint: #666666;
+        --btn-bg: #0a0a0a;
+        --btn-text: #ffffff;
+        color-scheme: light;
+      }
+      /* Images that come in a dark and a light variant. */
+      :root[data-theme="light"] .dk,
+      :root:not([data-theme="light"]) .lt {
+        display: none;
       }
 
       *,
@@ -180,6 +190,29 @@
       .gh svg {
         width: 16px;
         height: 16px;
+      }
+      .theme {
+        display: grid;
+        place-items: center;
+        width: 34px;
+        height: 34px;
+        border: 0;
+        border-radius: 8px;
+        background: transparent;
+        color: var(--muted);
+        cursor: pointer;
+        transition: color 0.15s ease;
+      }
+      .theme:hover {
+        color: var(--text);
+      }
+      .theme svg {
+        width: 16px;
+        height: 16px;
+      }
+      :root[data-theme="light"] .theme .sun,
+      :root:not([data-theme="light"]) .theme .moon {
+        display: none;
       }
 
       /* hero */
@@ -353,11 +386,9 @@
           0 40px 100px -30px rgba(0, 0, 0, 0.55),
           0 0 0 1px rgba(255, 255, 255, 0.02);
       }
-      @media (prefers-color-scheme: light) {
-        .term {
-          box-shadow: 0 40px 90px -35px rgba(0, 0, 0, 0.35);
-          border-color: #1a1a1a;
-        }
+      :root[data-theme="light"] .term {
+        box-shadow: 0 40px 90px -35px rgba(0, 0, 0, 0.35);
+        border-color: #1a1a1a;
       }
       .term-bar {
         display: flex;
@@ -632,17 +663,21 @@
     <header class="nav" id="nav">
       <div class="wrap">
         <a class="brand" href="#" aria-label="vio home">
-          <picture>
-            <source
-              srcset="img/logo-white.png"
-              media="(prefers-color-scheme: dark)"
-            />
-            <img src="img/logo-black.png" alt="vio" width="84" height="26" />
-          </picture>
+          <img class="dk" src="img/logo-white.png" alt="vio" width="84" height="26" />
+          <img class="lt" src="img/logo-black.png" alt="vio" width="84" height="26" />
         </a>
         <nav class="nav-links">
           <a href="docs.html">Docs</a>
           <a href="#install">Install</a>
+          <button class="theme" id="theme" type="button" aria-label="Toggle theme" title="Toggle theme">
+            <svg class="sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <circle cx="12" cy="12" r="4" />
+              <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41" />
+            </svg>
+            <svg class="moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z" />
+            </svg>
+          </button>
           <a class="gh" href="https://github.com/ThembinkosiThemba/vio">
             <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
               <path
@@ -786,79 +821,20 @@
       <section class="models">
         <div class="wrap">
           <p>Bring any model</p>
+          <!-- Each badge comes in a dark (.dk) and light (.lt) variant; CSS hides the other. -->
           <div class="badges">
-            <picture
-              ><source
-                srcset="
-                  https://img.shields.io/badge/Ollama-1a1a1a?style=flat-square&amp;logo=ollama&amp;logoColor=white
-                "
-                media="(prefers-color-scheme: dark)" />
-              <img
-                src="https://img.shields.io/badge/Ollama-f2f2f2?style=flat-square&amp;logo=ollama&amp;logoColor=black"
-                alt="Ollama"
-                height="24"
-                loading="lazy"
-            /></picture>
-            <picture
-              ><source
-                srcset="
-                  https://img.shields.io/badge/Anthropic-1a1a1a?style=flat-square&amp;logo=anthropic&amp;logoColor=white
-                "
-                media="(prefers-color-scheme: dark)" />
-              <img
-                src="https://img.shields.io/badge/Anthropic-f2f2f2?style=flat-square&amp;logo=anthropic&amp;logoColor=black"
-                alt="Anthropic"
-                height="24"
-                loading="lazy"
-            /></picture>
-            <picture
-              ><source
-                srcset="
-                  https://img.shields.io/badge/OpenAI-1a1a1a?style=flat-square
-                "
-                media="(prefers-color-scheme: dark)" />
-              <img
-                src="https://img.shields.io/badge/OpenAI-f2f2f2?style=flat-square"
-                alt="OpenAI"
-                height="24"
-                loading="lazy"
-            /></picture>
-            <picture
-              ><source
-                srcset="
-                  https://img.shields.io/badge/OpenRouter-1a1a1a?style=flat-square&amp;logo=openrouter&amp;logoColor=white
-                "
-                media="(prefers-color-scheme: dark)" />
-              <img
-                src="https://img.shields.io/badge/OpenRouter-f2f2f2?style=flat-square&amp;logo=openrouter&amp;logoColor=black"
-                alt="OpenRouter"
-                height="24"
-                loading="lazy"
-            /></picture>
-            <picture
-              ><source
-                srcset="
-                  https://img.shields.io/badge/vLLM-1a1a1a?style=flat-square&amp;logo=vllm&amp;logoColor=white
-                "
-                media="(prefers-color-scheme: dark)" />
-              <img
-                src="https://img.shields.io/badge/vLLM-f2f2f2?style=flat-square&amp;logo=vllm&amp;logoColor=black"
-                alt="vLLM"
-                height="24"
-                loading="lazy"
-            /></picture>
-            <picture
-              ><source
-                srcset="
-                  https://img.shields.io/badge/LM%20Studio-1a1a1a?style=flat-square&amp;logo=lmstudio&amp;logoColor=white
-                "
-                media="(prefers-color-scheme: dark)" />
-              <img
-                src="https://img.shields.io/badge/LM%20Studio-f2f2f2?style=flat-square&amp;logo=lmstudio&amp;logoColor=black"
-                alt="LM Studio"
-                height="24"
-                loading="lazy"
-            /></picture>
+            <img class="dk" src="https://img.shields.io/badge/Ollama-1a1a1a?style=flat-square&amp;logo=ollama&amp;logoColor=white" alt="Ollama" height="24" loading="lazy" />
+            <img class="lt" src="https://img.shields.io/badge/Ollama-f2f2f2?style=flat-square&amp;logo=ollama&amp;logoColor=black" alt="Ollama" height="24" loading="lazy" />
+            <img class="dk" src="https://img.shields.io/badge/Anthropic-1a1a1a?style=flat-square&amp;logo=anthropic&amp;logoColor=white" alt="Anthropic" height="24" loading="lazy" />
+            <img class="lt" src="https://img.shields.io/badge/Anthropic-f2f2f2?style=flat-square&amp;logo=anthropic&amp;logoColor=black" alt="Anthropic" height="24" loading="lazy" />
+            <img class="dk" src="https://img.shields.io/badge/OpenAI-1a1a1a?style=flat-square" alt="OpenAI" height="24" loading="lazy" />
+            <img class="lt" src="https://img.shields.io/badge/OpenAI-f2f2f2?style=flat-square" alt="OpenAI" height="24" loading="lazy" />
+            <img class="dk" src="https://img.shields.io/badge/OpenRouter-1a1a1a?style=flat-square&amp;logo=openrouter&amp;logoColor=white" alt="OpenRouter" height="24" loading="lazy" />
+            <img class="lt" src="https://img.shields.io/badge/OpenRouter-f2f2f2?style=flat-square&amp;logo=openrouter&amp;logoColor=black" alt="OpenRouter" height="24" loading="lazy" />
+            <img class="dk" src="https://img.shields.io/badge/vLLM-1a1a1a?style=flat-square&amp;logo=vllm&amp;logoColor=white" alt="vLLM" height="24" loading="lazy" />
+            <img class="lt" src="https://img.shields.io/badge/vLLM-f2f2f2?style=flat-square&amp;logo=vllm&amp;logoColor=black" alt="vLLM" height="24" loading="lazy" />
+            <img class="dk" src="https://img.shields.io/badge/LM%20Studio-1a1a1a?style=flat-square&amp;logo=lmstudio&amp;logoColor=white" alt="LM Studio" height="24" loading="lazy" />
+            <img class="lt" src="https://img.shields.io/badge/LM%20Studio-f2f2f2?style=flat-square&amp;logo=lmstudio&amp;logoColor=black" alt="LM Studio" height="24" loading="lazy" />
           </div>
         </div>
       </section>
@@ -922,13 +898,8 @@
 
       <section class="final">
         <div class="wrap">
-          <picture>
-            <source
-              srcset="img/mark-white.png"
-              media="(prefers-color-scheme: dark)"
-            />
-            <img src="img/mark-black.png" alt="" width="56" height="56" />
-          </picture>
+          <img class="dk" src="img/mark-white.png" alt="" width="56" height="56" />
+          <img class="lt" src="img/mark-black.png" alt="" width="56" height="56" />
           <h2>Point it at a server. Ship.</h2>
           <p>
             It looks first, plans second, and changes nothing without your
@@ -953,13 +924,8 @@
     <footer>
       <div class="wrap">
         <a class="brand" href="#" aria-label="vio home">
-          <picture>
-            <source
-              srcset="img/logo-white.png"
-              media="(prefers-color-scheme: dark)"
-            />
-            <img src="img/logo-black.png" alt="vio" width="65" height="20" />
-          </picture>
+          <img class="dk" src="img/logo-white.png" alt="vio" width="65" height="20" />
+          <img class="lt" src="img/logo-black.png" alt="vio" width="65" height="20" />
         </a>
         <span>Open source · Apache-2.0</span>
         <nav>
@@ -991,7 +957,11 @@
 
         document.querySelectorAll(".copy").forEach(function (b) {
           b.addEventListener("click", function () {
-            var text = b.parentNode.querySelector("code").textContent;
+            // Collapse whitespace: a formatter may wrap the command across lines.
+            var text = b.parentNode
+              .querySelector("code")
+              .textContent.replace(/\s+/g, " ")
+              .trim();
             try {
               navigator.clipboard.writeText(text).then(
                 function () {
@@ -1004,6 +974,17 @@
               );
             } catch (e) {}
           });
+        });
+
+        var root = document.documentElement;
+        document.getElementById("theme").addEventListener("click", function () {
+          var t = root.getAttribute("data-theme") === "light" ? "dark" : "light";
+          root.setAttribute("data-theme", t);
+          document.querySelector('meta[name="theme-color"]').content =
+            t === "light" ? "#ffffff" : "#0a0a0a";
+          try {
+            localStorage.setItem("theme", t);
+          } catch (e) {}
         });
 
         var nav = document.getElementById("nav");
