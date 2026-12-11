@@ -275,11 +275,22 @@ Adapters:
 
 - `anthropic` — official `anthropic-sdk-go`. Prompt caching on system + tool schemas.
   Default model: `claude-sonnet-5-5`; compaction/summaries: `claude-haiku-5-5`.
+- `ollama` — Ollama's native `/api/chat` over `net/http` (NDJSON stream). Sends
+  `options.num_ctx` (config `num_ctx`, default 64k, capped at the model's
+  `context_length`), `keep_alive: 30m`, and `think` when the model supports it. Before
+  the first turn it calls `/api/show` once and refuses a model without the `tools`
+  capability, naming ones that have it. Tool-call ids are synthesised; tool results are
+  matched back by `tool_name`. Thinking is kept in `Message.Native` for replay, not
+  shown as answer text. Base URL: `base_url`, else `$OLLAMA_HOST`, else
+  `http://localhost:11434`; an old `/v1` suffix is stripped. `OLLAMA_API_KEY` is
+  optional (direct use of Ollama's cloud). Setup lists `/api/tags` and offers only
+  tool-capable models, with the context size that will be used.
 - `openai` — OpenAI-compatible Chat Completions over `net/http` (covers OpenRouter,
-  Ollama, vLLM, LM Studio, AI gateways). No SDK dependency.
+  vLLM, LM Studio, AI gateways, and Ollama's `/v1` for those who want it). No SDK
+  dependency.
 
-Keys from env (`ANTHROPIC_API_KEY`, `OPENAI_API_KEY`, `VIO_API_KEY`) or OS keychain
-later. Keys never logged, never written to audit.
+Keys from env (`ANTHROPIC_API_KEY`, `OPENAI_API_KEY`, `OLLAMA_API_KEY`, `VIO_API_KEY`)
+or `credentials.yaml` (0600). Keys never logged, never written to audit.
 
 ### 5.4 Transport (`internal/transport`)
 
@@ -599,7 +610,16 @@ Precedence: flags > env (`VIO_*`) > config file > defaults.
 - `--json`: newline-delimited events (same schema as audit kinds) for scripts and CI.
 - Approval prompt shows plan hash, risk flags, taint sources, and guard window.
 
-### 5.18 Deploy (`internal/deploy`): planned, phase 5
+### 5.18 Deploy (`internal/deploy`): first slice implemented 2026-12-11
+
+Implemented: local-folder source; `project_inspect` (a workspace tool, like
+`local_read`); Dockerfile present or generated for Node, Go, Python and static sites;
+`release_sync`, `release_build`, `release_activate`, `proxy_site` (nginx and Caddy),
+`tls_certbot`, `app_env`, `deploy_status`; the `deploy` runbook; redeploy and rollback
+by release. Docker, nginx and certbot are installed with `pkg_install` rather than a
+separate `docker_install`. `release_build` is tier `change` with the `project_code`
+risk, so the default `max_tier` can deploy; the build runs inside Docker. Not yet: repo
+and on-host sources, compose multi-service, Ruby recipes.
 
 Deploying is an agent capability, not a subcommand with flags. The user says "deploy
 this to web-1" (or "put github.com/me/shop on web-1 at shop.example.com"); the agent
@@ -837,7 +857,8 @@ read-only commands and config validators, signed approvals (Q4), and phases 5–
 ### Phase 5 — Zero-config deploy
 - Workspace grants and `/cd` (§5.19).
 - `internal/deploy`: detection, recipe table, default stack (§5.18).
-- Deploy tools, `deploy` runbook, redeploy and rollback by release.
+- Deploy tools, `deploy` runbook, redeploy and rollback by release (first slice done
+  2026-12-11; exit criterion still needs the integration suite).
 - First slice: local folder → Docker (Dockerfile present or generated for Node/Go/static)
   → nginx, plus certbot with a domain, hardening in the same plan. Then repos, Caddy,
   compose multi-service, several apps per host.

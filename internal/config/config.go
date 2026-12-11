@@ -22,6 +22,7 @@ type Config struct {
 	Provider    string        `yaml:"provider"`
 	Model       string        `yaml:"model"`
 	BaseURL     string        `yaml:"base_url"`
+	NumCtx      int           `yaml:"num_ctx"`
 	MaxTier     string        `yaml:"max_tier"`
 	GuardWindow time.Duration `yaml:"guard_window"`
 	Budget      Budget        `yaml:"budget"`
@@ -51,6 +52,9 @@ func (c Config) Validate() error {
 	}
 	if c.GuardWindow < 30*time.Second {
 		return fmt.Errorf("guard_window: must be at least 30s, got %s", c.GuardWindow)
+	}
+	if c.NumCtx < 0 {
+		return errors.New("num_ctx: must be 0 (default) or a token count")
 	}
 	if c.Budget.MaxTurns <= 0 {
 		return errors.New("budget.max_turns: must be positive")
@@ -183,8 +187,11 @@ func Render(c Config) string {
 # Model provider: ollama | anthropic | openai | openrouter | openai-compatible
 provider: %q
 model: %q
-# Server URL for ollama or openai-compatible providers. Empty uses the default.
+# Server URL for ollama or openai-compatible providers. Empty uses the default
+# (for ollama: $OLLAMA_HOST, else http://localhost:11434).
 base_url: %q
+# Ollama only: context window in tokens. 0 uses 64k, capped at the model's maximum.
+num_ctx: %d
 
 # Highest tool tier any run may use: observe | change | dangerous
 max_tier: %s
@@ -194,7 +201,7 @@ guard_window: %s
 budget:
   max_turns: %d       # model calls per message
   max_cost_usd: %.2f
-`, c.Provider, c.Model, c.BaseURL, c.MaxTier, c.GuardWindow, c.Budget.MaxTurns, c.Budget.MaxCostUSD)
+`, c.Provider, c.Model, c.BaseURL, c.NumCtx, c.MaxTier, c.GuardWindow, c.Budget.MaxTurns, c.Budget.MaxCostUSD)
 }
 
 // DefaultFile is the config.yaml written by `vio init`.

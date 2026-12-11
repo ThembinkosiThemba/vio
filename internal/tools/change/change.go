@@ -24,6 +24,7 @@ func All() []tools.Tool {
 		fwRule("fw_allow", "allow"), fwRule("fw_deny", "deny"), fwEnable,
 		userAdd, userLock, keyAdd, keyRemove,
 		autoupdatesEnable, fail2banConfigure, timerAdd,
+		releaseSyncTool, releaseBuild, releaseActivate, proxySite, tlsCertbot, appEnv,
 		// dangerous
 		shellExec, fsRemove, pkgRemove, userRemove, fwDefaultDeny, hostReboot,
 	}

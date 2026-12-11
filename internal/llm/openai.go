@@ -15,8 +15,8 @@ import (
 	"time"
 )
 
-// OpenAI speaks the OpenAI Chat Completions API, which Ollama, OpenRouter, vLLM,
-// LM Studio and many gateways also implement. It uses only net/http.
+// OpenAI speaks the OpenAI Chat Completions API, which OpenRouter, vLLM, LM
+// Studio, Ollama's /v1 and many gateways also implement. It uses only net/http.
 type OpenAI struct {
 	cfg    Config
 	client *http.Client

@@ -119,7 +119,7 @@ func turnFooter(mode, model, folder string, in, out int, d time.Duration) string
 		parts = append(parts, sMuted.Render(folder))
 	}
 	parts = append(parts,
-		sMuted.Render("↑ "+compact(in)) + " " + sMuted.Render("↓ "+compact(out)),
+		sMuted.Render("↑ "+compact(in))+" "+sMuted.Render("↓ "+compact(out)),
 		sMuted.Render(roundDuration(d)),
 	)
 	return "  " + strings.Join(parts, sep)

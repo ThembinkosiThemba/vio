@@ -23,8 +23,8 @@ echo "--- certificates"
 command -v certbot >/dev/null && certbot certificates 2>/dev/null | grep -E 'Certificate Name|Domains|Expiry' || echo "certbot not installed"`
 
 var deployStatus = cmdTool{
-	name: "deploy_status",
-	desc: "Show what vio has deployed on a server: apps under /srv with their current and past releases, vio's containers, proxy sites and TLS certificates.",
+	name:   "deploy_status",
+	desc:   "Show what vio has deployed on a server: apps under /srv with their current and past releases, vio's containers, proxy sites and TLS certificates.",
 	schema: `{"type":"object","properties":{}}`,
 	sudo:   true,
 	build: func(_ *tools.Host, raw json.RawMessage) ([]string, error) {

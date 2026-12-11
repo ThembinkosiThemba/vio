@@ -3,7 +3,12 @@ package agent
 import (
 	"encoding/json"
 	"errors"
+	"fmt"
+	"os"
+	"path/filepath"
+	"strings"
 
+	"github.com/ThembinkosiThemba/vio/internal/deploy"
 	"github.com/ThembinkosiThemba/vio/internal/llm"
 	"github.com/ThembinkosiThemba/vio/internal/redact"
 	"github.com/ThembinkosiThemba/vio/internal/workspace"
@@ -35,6 +40,40 @@ var localTools = []llm.Tool{
 			"required": ["path"]
 		}`),
 	},
+	{
+		Name: "project_inspect",
+		Description: "Work out how to deploy the operator's project folder: its stack, the port it listens on, the Dockerfile vio would generate when it has none, " +
+			"the proxy to use, env var names it references, and a suggested app name. Detection is deterministic code; use its answer rather than guessing.",
+		Schema: json.RawMessage(`{"type": "object", "properties": {}}`),
+	},
+}
+
+func (s *Session) projectInspect() (string, error) {
+	if s.ws == nil {
+		return "", errNoWorkspace
+	}
+	label := "inspect project"
+	s.ui.ToolStart(localHost, label)
+	r, err := deploy.Inspect(os.DirFS(s.ws.Root))
+	if err != nil {
+		return s.localResult(label, "", false, err)
+	}
+	app := deploy.AppName(filepath.Base(s.ws.Root))
+	var b strings.Builder
+	fmt.Fprintf(&b, "stack: %s\nport in container: %d\nproxy: %s\nsuggested app name: %s\nloopback port on the server: %d\n",
+		r.Stack, r.Port, r.Proxy, app, deploy.HostPort(app))
+	if len(r.EnvNames) > 0 {
+		fmt.Fprintf(&b, "env vars referenced: %s\n", strings.Join(r.EnvNames, ", "))
+	}
+	for _, n := range r.Notes {
+		b.WriteString("note: " + n + "\n")
+	}
+	if r.Dockerfile != "" {
+		b.WriteString("generated Dockerfile (release_sync adds it):\n" + r.Dockerfile)
+	} else {
+		b.WriteString("the project has its own Dockerfile\n")
+	}
+	return s.localResult(label, b.String(), false, nil)
 }
 
 // SetWorkspace grants (or with nil, revokes) the folder the agent may read.

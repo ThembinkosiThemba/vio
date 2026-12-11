@@ -1,6 +1,6 @@
 // Package llm is vio's provider-neutral interface to language models.
 //
-// The agent only speaks these types. Each adapter (OpenAI-compatible, Anthropic)
+// The agent only speaks these types. Each adapter (Ollama, OpenAI-compatible, Anthropic)
 // translates them to its wire format, so no vendor is baked into the agent.
 package llm
 
@@ -100,11 +100,12 @@ type Config struct {
 	Model    string
 	BaseURL  string // optional override
 	APIKey   string
+	NumCtx   int // ollama only: context window to request; 0 means the default
 }
 
 // Known providers, in the order the setup wizard offers them.
 var Providers = []ProviderInfo{
-	{ID: "ollama", Label: "Ollama (local models)", BaseURL: "http://localhost:11434/v1", KeyEnv: "", DefaultModel: "qwen3"},
+	{ID: "ollama", Label: "Ollama (local models)", BaseURL: "http://localhost:11434", KeyEnv: "OLLAMA_API_KEY", KeyOptional: true, DefaultModel: "qwen3"},
 	{ID: "anthropic", Label: "Anthropic", BaseURL: "", KeyEnv: "ANTHROPIC_API_KEY", DefaultModel: "claude-opus-5-5"},
 	{ID: "openai", Label: "OpenAI", BaseURL: "https://api.openai.com/v1", KeyEnv: "OPENAI_API_KEY", DefaultModel: ""},
 	{ID: "openrouter", Label: "OpenRouter", BaseURL: "https://openrouter.ai/api/v1", KeyEnv: "OPENROUTER_API_KEY", DefaultModel: ""},
@@ -117,6 +118,7 @@ type ProviderInfo struct {
 	Label        string
 	BaseURL      string
 	KeyEnv       string // environment variable conventionally holding the key
+	KeyOptional  bool   // the key is used when set but not required (Ollama cloud)
 	DefaultModel string
 }
 
@@ -148,6 +150,9 @@ func New(c Config) (Provider, error) {
 	if c.Model == "" {
 		return nil, fmt.Errorf("provider %s: no model set (set `model:` in config.yaml or VIO_MODEL)", c.Provider)
 	}
+	if c.Provider == "ollama" {
+		return NewOllama(c), nil // resolves the URL itself, honouring OLLAMA_HOST
+	}
 	if c.BaseURL == "" {
 		c.BaseURL = info.BaseURL
 	}
@@ -161,7 +166,7 @@ func New(c Config) (Provider, error) {
 		if c.BaseURL == "" {
 			return nil, fmt.Errorf("provider %s: base_url is required", c.Provider)
 		}
-		if info.KeyEnv != "" && c.APIKey == "" {
+		if info.KeyEnv != "" && !info.KeyOptional && c.APIKey == "" {
 			return nil, fmt.Errorf("provider %s: no API key (set %s or run vio to set one up)", c.Provider, info.KeyEnv)
 		}
 		return NewOpenAI(c), nil

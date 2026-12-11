@@ -22,6 +22,7 @@ import (
 	"github.com/ThembinkosiThemba/vio/internal/redact"
 	"github.com/ThembinkosiThemba/vio/internal/tools"
 	"github.com/ThembinkosiThemba/vio/internal/transport"
+	"github.com/ThembinkosiThemba/vio/internal/workspace"
 )
 
 // sessionTools are handled by the session itself rather than on a host.
@@ -102,6 +103,8 @@ func (s *Session) runTool(ctx context.Context, call llm.ToolCall) (string, bool)
 		out, err = s.localList(call.Args)
 	case "local_read":
 		out, err = s.localRead(call.Args)
+	case "project_inspect":
+		out, err = s.projectInspect()
 	default:
 		out, err = s.hostTool(ctx, call)
 	}
@@ -139,6 +142,13 @@ func (s *Session) hostTool(ctx context.Context, call llm.ToolCall) (string, erro
 	if err != nil {
 		s.ui.ToolDone(err)
 		return "", err
+	}
+	// Tools that plan from the project folder (release_sync) see only the
+	// folder the operator granted, or none.
+	if wt, ok := t.(interface {
+		WithWorkspace(*workspace.Workspace) tools.ChangeTool
+	}); ok {
+		t = wt.WithWorkspace(s.ws)
 	}
 	switch t := t.(type) {
 	case tools.ObserveTool:

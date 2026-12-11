@@ -312,7 +312,7 @@ footer a:hover { color: var(--text); }
       <div class="table"><table>
         <thead><tr><th>Provider</th><th>Key</th><th>Notes</th></tr></thead>
         <tbody>
-          <tr><td>Ollama</td><td>none</td><td>Local models at <code>http://localhost:11434</code>. Start it with <code>ollama serve</code>; pull a model that supports tool calling.</td></tr>
+          <tr><td>Ollama</td><td>none (<code>OLLAMA_API_KEY</code> for Ollama's cloud)</td><td>Local models at <code>$OLLAMA_HOST</code> or <code>http://localhost:11434</code>, through Ollama's native API. vio asks for a 64k context window (capped at the model's maximum; change it with <code>num_ctx</code>) and only offers models that can call tools, e.g. <code>ollama pull qwen3</code>.</td></tr>
           <tr><td>Anthropic</td><td><code>ANTHROPIC_API_KEY</code></td><td>Claude models via the official SDK, with prompt caching.</td></tr>
           <tr><td>OpenAI</td><td><code>OPENAI_API_KEY</code></td><td>Chat Completions API.</td></tr>
           <tr><td>OpenRouter</td><td><code>OPENROUTER_API_KEY</code></td><td>Any model on OpenRouter.</td></tr>
@@ -630,6 +630,7 @@ applies_to: web
 <pre>provider: "ollama"      <span class="c"># ollama | anthropic | openai | openrouter | openai-compatible</span>
 model: "qwen3"
 base_url: ""            <span class="c"># server URL for ollama or openai-compatible</span>
+num_ctx: 0              <span class="c"># ollama context window; 0 = 64k, capped at the model's max</span>
 max_tier: change        <span class="c"># observe | change | dangerous</span>
 guard_window: 2m0s      <span class="c"># at least 30s</span>
 budget:
@@ -708,7 +709,7 @@ budget:
       <h3>Drift (exit code 5)</h3>
       <p>Something changed the file between planning and applying. Ask vio to plan again; the new plan will diff against the current file.</p>
       <h3>Ollama errors</h3>
-      <p>"Connection refused" means Ollama isn't running (<code>ollama serve</code>). A 404 means the model isn't pulled (<code>ollama pull &lt;model&gt;</code>).</p>
+      <p>"Connection refused" means Ollama isn't running (<code>ollama serve</code>). A 404 means the model isn't pulled (<code>ollama pull &lt;model&gt;</code>). "Can't call tools" means the model has no tool calling, which vio needs; pull one that has it, such as <code>qwen3</code> or <code>gpt-oss</code>, and switch with <code>/model</code>.</p>
       <h3>Reporting security issues</h3>
       <p>Please report vulnerabilities privately. See <a href="https://github.com/ThembinkosiThemba/vio/blob/main/SECURITY.md">SECURITY.md</a>.</p>
     </section>

@@ -184,3 +184,36 @@ expect a trust prompt per folder. A path check in code, not a prompt rule, is wh
 keeps `~/.ssh` out of the conversation.
 **Alternatives:** Reading anything under the current directory without asking; a
 YAML store (no structure needed beyond a list of paths).
+
+## 2026-12-11 — Native Ollama adapter instead of Ollama's /v1
+
+**Decision:** `provider: ollama` uses a dedicated adapter on Ollama's native
+`/api/chat` (NDJSON, `net/http` only). It sets `num_ctx` (default 64k, capped at the
+model's maximum, overridable with `num_ctx:` in config.yaml), keeps the model loaded
+with `keep_alive`, checks `/api/show` once and refuses models without tool calling,
+and passes `think` to models that support it. `openai-compatible` still works against
+`/v1` for anyone who wants it; old configs with a `/v1` base URL are trimmed.
+**Why:** Ollama's OpenAI-compatible endpoint cannot set the context size, and Ollama
+defaults to 4k on machines with less than 24 GiB VRAM. vio's system prompt and tool
+schemas alone exceed that, so local models quietly lost their instructions. Checking
+capabilities up front turns "the agent misbehaves" into a clear message naming models
+that work.
+**Alternatives:** Keep `/v1` and tell users to set `OLLAMA_CONTEXT_LENGTH` on the
+server (easy to miss, and it changes every model on the machine); the official Ollama
+Go client (a dependency for two endpoints we can call with the stdlib).
+
+## 2026-12-11 — Deploy first slice: tools registered, docker via pkg_install
+
+**Decision:** The deploy change tools are registered with the agent, `project_inspect`
+is a workspace tool next to `local_read`, and a built-in `deploy` runbook sets the
+order. Docker, nginx and certbot are installed with the existing `pkg_install` rather
+than a `docker_install` tool. `release_build` stays tier `change` with the
+`project_code` risk instead of `dangerous`.
+**Why:** `pkg_install` already plans, rolls back and audits package installs; a second
+installer would duplicate it. With `release_build` in `dangerous`, the default
+`max_tier: change` could never deploy, which defeats the zero-config goal; the build
+runs inside Docker, not on the host, and the plan still shows the exact argv and the
+`project_code` risk for approval.
+**Alternatives:** A `docker_install` tool using Docker's own apt repository (newer
+Docker, but a third-party repo and key to manage); `release_build` as `dangerous` with
+`max_tier` raised by default.

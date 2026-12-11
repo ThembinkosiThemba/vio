@@ -63,7 +63,16 @@ func (a *app) setup(ctx context.Context) (config.Config, error) {
 	}
 	var key string
 	var fields []huh.Field
-	if info.ID == "ollama" || info.ID == "openai-compatible" {
+	switch info.ID {
+	case "ollama":
+		base = llm.OllamaBase(base) // shows $OLLAMA_HOST when set; drops an old /v1
+		fields = append(fields, huh.NewInput().
+			Title("Ollama server").
+			Description("Where Ollama runs. For Ollama's cloud, use https://ollama.com and set OLLAMA_API_KEY.").
+			Placeholder("http://localhost:11434").
+			Value(&base).
+			Validate(required("a URL")))
+	case "openai-compatible":
 		fields = append(fields, huh.NewInput().
 			Title("Server URL").
 			Description("The OpenAI-compatible endpoint, usually ending in /v1.").
@@ -72,7 +81,7 @@ func (a *app) setup(ctx context.Context) (config.Config, error) {
 			Validate(required("a URL")))
 	}
 	switch {
-	case keyFromEnv != "":
+	case keyFromEnv != "", info.KeyOptional:
 	case info.KeyEnv != "":
 		fields = append(fields, huh.NewInput().
 			Title(info.Label+" API key").
@@ -127,19 +136,41 @@ func (a *app) pickModel(ctx context.Context, cfg *config.Config, key string) err
 	}
 
 	var models []string
+	labels := map[string]string{} // model → label shown in the picker
 	note := ""
-	if info.ID == "anthropic" {
+	switch info.ID {
+	case "anthropic":
 		models = anthropicModels
-	} else {
+	case "ollama":
+		var local []llm.OllamaModel
+		var err error
+		spinWhile(a, "Looking for models at "+llm.OllamaBase(base), func() { local, err = llm.OllamaModels(ctx, base, key) })
+		var withTools []string
+		for _, m := range local {
+			if !m.Tools {
+				continue // vio can't work with a model that can't call tools
+			}
+			withTools = append(withTools, m.Name)
+			labels[m.Name] = fmt.Sprintf("%s  (context %s)", m.Name, kTokens(m.NumCtx(cfg.NumCtx)))
+		}
+		models = withTools
+		pull := "ollama pull " + llm.OllamaToolModels[0]
+		switch {
+		case err != nil:
+			note = "Couldn't reach Ollama at " + llm.OllamaBase(base) + ". Start it with `ollama serve`, then type a model name."
+		case len(local) == 0:
+			note = "Ollama has no models yet. Pull one that can use tools, e.g. `" + pull + "`, then type its name."
+		case len(withTools) == 0:
+			note = fmt.Sprintf("None of your %d models can call tools, which vio needs. Pull one, e.g. `%s` (or %s), then type its name.",
+				len(local), pull, strings.Join(llm.OllamaToolModels[1:], ", "))
+		case len(withTools) < len(local):
+			note = fmt.Sprintf("Showing the %d of %d models that can call tools.", len(withTools), len(local))
+		}
+	default:
 		var err error
 		spinWhile(a, "Looking for models at "+base, func() { models, err = llm.ListModels(ctx, base, key) })
-		switch {
-		case err != nil && info.ID == "ollama":
-			note = "Couldn't reach Ollama at " + base + ". Start it with `ollama serve`, then type a model name."
-		case err != nil:
+		if err != nil {
 			note = "Couldn't list models (" + err.Error() + "). Type the model name."
-		case len(models) == 0 && info.ID == "ollama":
-			note = "Ollama has no models yet. Pull one with `ollama pull qwen3`, then type its name."
 		}
 	}
 
@@ -151,11 +182,15 @@ func (a *app) pickModel(ctx context.Context, cfg *config.Config, key string) err
 		}
 		opts := make([]huh.Option[string], len(models))
 		for i, m := range models {
-			opts[i] = huh.NewOption(m, m)
+			opts[i] = huh.NewOption(or(labels[m], m), m)
+		}
+		desc := fmt.Sprintf("%d available. Type / to filter.", len(models))
+		if note != "" {
+			desc = note + " Type / to filter."
 		}
 		field = huh.NewSelect[string]().
 			Title("Model").
-			Description(fmt.Sprintf("%d available. Type / to filter.", len(models))).
+			Description(desc).
 			Options(opts...).
 			Height(min(len(models)+2, 12)).
 			Value(&model)
@@ -176,6 +211,21 @@ func (a *app) pickModel(ctx context.Context, cfg *config.Config, key string) err
 	}
 	fmt.Fprintf(a.stdout, "  %s Using %s %s\n\n", sAccent.Render("✓"), sBold.Render(cfg.Model), sMuted.Render("via "+cfg.Provider))
 	return nil
+}
+
+func or(s, def string) string {
+	if s == "" {
+		return def
+	}
+	return s
+}
+
+// kTokens renders a token count like 64k.
+func kTokens(n int) string {
+	if n >= 1024 && n%1024 == 0 {
+		return fmt.Sprintf("%dk", n/1024)
+	}
+	return fmt.Sprintf("%d", n)
 }
 
 func required(what string) func(string) error {
@@ -233,7 +283,7 @@ func (a *app) apiKey(provider string) string {
 
 // provider builds the model client from config.
 func (a *app) provider(cfg config.Config) (llm.Provider, error) {
-	return llm.New(llm.Config{Provider: cfg.Provider, Model: cfg.Model, BaseURL: cfg.BaseURL, APIKey: a.apiKey(cfg.Provider)})
+	return llm.New(llm.Config{Provider: cfg.Provider, Model: cfg.Model, BaseURL: cfg.BaseURL, APIKey: a.apiKey(cfg.Provider), NumCtx: cfg.NumCtx})
 }
 
 func (a *app) ensureDirs() error {
